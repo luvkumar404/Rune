@@ -100,8 +100,8 @@ if (
   throw new Error(
     "Set the selected provider API key in your environment before running the live benchmark.",
   );
-const root = await mkdtemp(join(tmpdir(), "mycli-benchmark-"));
-const entry = fileURLToPath(new URL("../bin/mycli.js", import.meta.url));
+const root = await mkdtemp(join(tmpdir(), "rune-benchmark-"));
+const entry = fileURLToPath(new URL("../bin/rune.js", import.meta.url));
 const home = join(root, "state");
 const testEnvironment = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
@@ -157,7 +157,7 @@ try {
           ],
           {
             cwd,
-            env: { ...process.env, MYCLI_HOME: home },
+            env: { ...process.env, RUNE_HOME: home },
             timeout: 180_000,
             maxBuffer: 1_000_000,
           },

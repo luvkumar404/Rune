@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { registerSecret } from "../utils/output.js";
 import { writePrivateFile } from "../utils/private-file.js";
-import { mycliHome } from "../config/paths.js";
+import { runeHome } from "../config/paths.js";
 
 export const accountSchema = z.object({
   accessToken: z.string().min(1),
@@ -26,7 +26,7 @@ export type Credentials = z.infer<typeof schema>;
 export type AuthProvider = keyof Credentials;
 
 export class TokenStore {
-  constructor(readonly path = join(mycliHome(), "auth.json")) {}
+  constructor(readonly path = join(runeHome(), "auth.json")) {}
 
   async load(): Promise<Credentials> {
     let raw: string;
@@ -43,7 +43,7 @@ export class TokenStore {
       return credentials;
     } catch {
       throw new Error(
-        "Invalid or inaccessible credential store. Run mycli logout or repair auth.json.",
+        "Invalid or inaccessible credential store. Run rune logout or repair auth.json.",
       );
     }
   }

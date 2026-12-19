@@ -1,9 +1,10 @@
 import { readFile, mkdir, writeFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { z } from "zod";
 import { defaultModels, modelCatalog, type ModelInfo } from "./models.js";
-import { mycliHome } from "./paths.js";
+import { runeHome } from "./paths.js";
 
 const mcpServerSchema = z.discriminatedUnion("transport", [
   z.object({
@@ -79,10 +80,12 @@ export async function loadSettings(
   root: string,
   modelOverride?: string,
 ): Promise<Settings> {
-  const globalPath = join(mycliHome(), "settings.json");
+  const globalPath = join(runeHome(), "settings.json");
+  const projectPath = join(root, ".rune", "settings.json");
+  const legacyProjectPath = join(root, ".mycli", "settings.json");
   const [global, project] = await Promise.all([
     readSettings(globalPath),
-    readSettings(join(root, ".mycli", "settings.json")),
+    readSettings(existsSync(projectPath) ? projectPath : legacyProjectPath),
   ]);
   return {
     model:

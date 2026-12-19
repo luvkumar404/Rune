@@ -2,13 +2,13 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { AgentEvent } from "../agent/events.js";
 import { redact } from "./output.js";
-import { mycliHome } from "../config/paths.js";
+import { runeHome } from "../config/paths.js";
 
 export class DebugLog {
   private pending = Promise.resolve();
   constructor(
     private readonly enabled: boolean,
-    private readonly directory = mycliHome(),
+    private readonly directory = runeHome(),
   ) {}
   event(event: AgentEvent) {
     // No prompts, arguments, tool outputs, identities, or provider response bodies in debug logs.

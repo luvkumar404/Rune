@@ -1,15 +1,15 @@
-# PRD: mycli, a Terminal Coding Agent
+# PRD: rune, a Terminal Coding Agent
 
 **Status:** Draft v1
-**Working name:** `mycli` (rename freely)
+**Working name:** `rune` (rename freely)
 **Language / runtime:** TypeScript on Node.js
-**Distribution:** npm package (`npm i -g mycli`)
+**Distribution:** npm package (`npm i -g rune`)
 
 ---
 
 ## 1. Overview
 
-`mycli` is a command-line coding agent. A developer runs it inside a project directory, describes a task in plain English, and the agent reads files, searches the codebase, edits code, and runs shell commands to complete it, asking for permission before anything risky.
+`rune` is a command-line coding agent. A developer runs it inside a project directory, describes a task in plain English, and the agent reads files, searches the codebase, edits code, and runs shell commands to complete it, asking for permission before anything risky.
 
 It is built from scratch around one core idea: **an LLM in a loop that can call tools**. Authentication works from the terminal in the style of Codex: on first run the user chooses how to sign in (browser login, device code, or API key), and credentials are stored locally.
 
@@ -55,13 +55,13 @@ A single installable CLI that:
 |---|---|
 | Solo developer | Delegate small refactors, bug fixes, and test writing from the terminal |
 | Student / learner | Understand an unfamiliar codebase by asking questions |
-| Power user | Script the agent headlessly (`mycli -p "..."`) in CI or shell pipelines |
+| Power user | Script the agent headlessly (`rune -p "..."`) in CI or shell pipelines |
 
 ---
 
 ## 4. User Stories
 
-1. As a developer, I run `mycli` and, if not signed in, I am offered clear sign-in choices.
+1. As a developer, I run `rune` and, if not signed in, I am offered clear sign-in choices.
 2. As a developer, I sign in with my browser and return to the terminal already authenticated.
 3. As a developer on an SSH machine, I sign in with a device code without needing a local browser.
 4. As a developer, I can use my own API key instead of any account login.
@@ -91,11 +91,11 @@ How would you like to sign in?
 |---|---|
 | A1 | Browser login uses OAuth 2.0 authorization code flow with PKCE and a loopback redirect (`http://127.0.0.1:<random-port>/callback`). |
 | A2 | The CLI verifies the `state` parameter and shuts down the local callback server after one request. |
-| A3 | Device-code login (`mycli login --device`) prints a user code and URL and polls until approved. |
+| A3 | Device-code login (`rune login --device`) prints a user code and URL and polls until approved. |
 | A4 | API-key login accepts a pasted key or `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` environment variables and validates the key with a minimal request. |
-| A5 | Credentials are stored in `~/.mycli/auth.json` with file mode `600`, or in the OS keychain where available. |
+| A5 | Credentials are stored in `~/.rune/auth.json` with file mode `600`, or in the OS keychain where available. |
 | A6 | Access tokens are refreshed automatically before expiry. |
-| A7 | Commands: `mycli login`, `mycli logout`, `mycli whoami`, and slash commands `/login`, `/logout`. |
+| A7 | Commands: `rune login`, `rune logout`, `rune whoami`, and slash commands `/login`, `/logout`. |
 | A8 | Tokens and keys are never written to logs, transcripts, or error messages. |
 
 **Identity provider options (decision pending, see Open Questions)**
@@ -129,7 +129,7 @@ How would you like to sign in?
 | L2 | A per-turn iteration cap prevents infinite loops (configurable). |
 | L3 | Cancellation (Ctrl+C) aborts the in-flight request and any running command, and leaves the session in a valid state. |
 | L4 | The loop emits typed events (text delta, tool start, tool result, permission request, done). The UI only renders events, so the agent can also run headless. |
-| L5 | Headless mode: `mycli -p "<prompt>"` runs one task and prints the result. |
+| L5 | Headless mode: `rune -p "<prompt>"` runs one task and prints the result. |
 
 ### 5.4 Tools
 
@@ -160,7 +160,7 @@ Rules:
 | P2 | Edits show a diff in the approval dialog. |
 | P3 | The user can approve once, approve for the session, or save an "always allow" rule (for example `bash(npm test)`). |
 | P4 | Deny rules always win over allow rules. |
-| P5 | Rules load from global config (`~/.mycli/settings.json`) and project config (`.mycli/settings.json`). |
+| P5 | Rules load from global config (`~/.rune/settings.json`) and project config (`.rune/settings.json`). |
 | P6 | A `--yolo`-style flag may skip prompts but requires an explicit opt-in and prints a warning. |
 
 ### 5.6 Terminal UI
@@ -181,8 +181,8 @@ Rules:
 | C2 | Truncate oversized tool results before they enter history. |
 | C3 | `/compact` and automatic compaction summarize older turns when a threshold is crossed. |
 | C4 | System prompt and tool definitions are cache-friendly (stable ordering) for providers that support prompt caching. |
-| C5 | Sessions are stored as JSONL under `~/.mycli/sessions/`. `mycli --resume` lists and restores them. |
-| C6 | A project instructions file (for example `MYCLI.md`) at the repo root is injected into the system prompt. |
+| C5 | Sessions are stored as JSONL under `~/.rune/sessions/`. `rune --resume` lists and restores them. |
+| C6 | A project instructions file (for example `RUNE.md`) at the repo root is injected into the system prompt. |
 
 ### 5.9 MCP Support (Phase 3)
 
@@ -209,7 +209,7 @@ Rules:
 ## 7. Architecture
 
 ```
-┌─────────────────────────── mycli ───────────────────────────┐
+┌─────────────────────────── rune ───────────────────────────┐
 │                                                              │
 │  UI (Ink)  ◄── events ──  Agent Loop  ──►  Provider Registry │
 │     │                        │                 │             │
@@ -225,8 +225,8 @@ Rules:
 ### Repository Layout
 
 ```
-mycli/
-├── bin/mycli.js
+rune/
+├── bin/rune.js
 ├── src/
 │   ├── index.ts
 │   ├── commands/        # chat, login, logout, whoami, resume
@@ -272,11 +272,11 @@ mycli/
 
 | Path | Contents |
 |---|---|
-| `~/.mycli/auth.json` | Per-provider credentials (OAuth tokens or API keys), mode `600` |
-| `~/.mycli/settings.json` | Global settings: default model, permission rules, MCP servers |
-| `~/.mycli/sessions/*.jsonl` | Conversation transcripts |
-| `<repo>/.mycli/settings.json` | Project-level permission rules and config |
-| `<repo>/MYCLI.md` | Project instructions injected into the system prompt |
+| `~/.rune/auth.json` | Per-provider credentials (OAuth tokens or API keys), mode `600` |
+| `~/.rune/settings.json` | Global settings: default model, permission rules, MCP servers |
+| `~/.rune/sessions/*.jsonl` | Conversation transcripts |
+| `<repo>/.rune/settings.json` | Project-level permission rules and config |
+| `<repo>/RUNE.md` | Project instructions injected into the system prompt |
 
 ---
 

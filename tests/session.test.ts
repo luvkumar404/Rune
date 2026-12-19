@@ -8,7 +8,7 @@ import { compactHistory } from "../src/agent/context.js";
 import type { Message, Provider } from "../src/providers/types.js";
 
 it("resumes the last valid checkpoint, redacts secrets, and recovers from a torn record", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "mycli-sessions-"));
+  const directory = await mkdtemp(join(tmpdir(), "rune-sessions-"));
   try {
     const store = new SessionStore(directory);
     const id = store.createId();

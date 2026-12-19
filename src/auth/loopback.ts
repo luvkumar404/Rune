@@ -3,6 +3,7 @@ import { createPkce, verifyState } from "./pkce.js";
 import { postForm, parseToken } from "./http.js";
 import type { Account } from "./token-store.js";
 import { registerSecret } from "../utils/output.js";
+import { runeEnv } from "../config/paths.js";
 
 export interface LoginIO {
   ask(prompt: string, secret?: boolean): Promise<string>;
@@ -14,12 +15,12 @@ export async function googleLogin(
   signal: AbortSignal,
   openBrowser: (url: string) => Promise<void>,
 ): Promise<Account> {
-  const clientId = process.env.MYCLI_GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.MYCLI_GOOGLE_CLIENT_SECRET;
-  const project = process.env.MYCLI_GOOGLE_CLOUD_PROJECT;
+  const clientId = runeEnv("GOOGLE_CLIENT_ID");
+  const clientSecret = runeEnv("GOOGLE_CLIENT_SECRET");
+  const project = runeEnv("GOOGLE_CLOUD_PROJECT");
   if (!clientId)
     throw new Error(
-      "Set MYCLI_GOOGLE_CLIENT_ID to a Google Desktop OAuth client ID. See README for setup.",
+      "Set RUNE_GOOGLE_CLIENT_ID to a Google Desktop OAuth client ID. See README for setup.",
     );
   registerSecret(clientSecret);
   const pkce = createPkce();

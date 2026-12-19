@@ -26,4 +26,4 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: node bin/mycli.js --help
+      - run: node bin/rune.js --help

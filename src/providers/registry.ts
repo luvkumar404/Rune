@@ -27,7 +27,7 @@ export async function createProvider(
   if (provider === "anthropic") {
     if (!key)
       throw new Error(
-        "Run mycli login --provider anthropic or set ANTHROPIC_API_KEY.",
+        "Run rune login --provider anthropic or set ANTHROPIC_API_KEY.",
       );
     const { AnthropicProvider } = await import("./anthropic.js");
     return new AnthropicProvider(
@@ -39,7 +39,7 @@ export async function createProvider(
     );
   }
   if (!auth.hasModel("gemini"))
-    throw new Error("Run mycli login --provider gemini or set GEMINI_API_KEY.");
+    throw new Error("Run rune login --provider gemini or set GEMINI_API_KEY.");
   const { GeminiProvider } = await import("./gemini.js");
   return new GeminiProvider(
     model,

@@ -23,7 +23,7 @@ let root: string;
 let context: ToolContext;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "mycli-tools-"));
+  root = await mkdtemp(join(tmpdir(), "rune-tools-"));
   context = {
     sandbox: await Sandbox.create(root),
     filesRead: new Map(),
@@ -44,17 +44,17 @@ describe("file tools", () => {
     );
     expect(await read.execute()).toContain("2: world");
     const edit = await editFileTool.prepare(
-      { path: "sample.txt", old_text: "world", new_text: "mycli" },
+      { path: "sample.txt", old_text: "world", new_text: "rune" },
       context,
     );
     expect(edit.action.diff).toContain("-world");
-    expect(edit.action.diff).toContain("+mycli");
+    expect(edit.action.diff).toContain("+rune");
     expect(await readFile(join(root, "sample.txt"), "utf8")).toBe(
       "hello\nworld\n",
     );
     await edit.execute();
     expect(await readFile(join(root, "sample.txt"), "utf8")).toBe(
-      "hello\nmycli\n",
+      "hello\nrune\n",
     );
   });
 

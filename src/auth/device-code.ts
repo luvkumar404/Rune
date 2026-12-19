@@ -3,6 +3,7 @@ import { z } from "zod";
 import { postForm, parseToken } from "./http.js";
 import type { LoginIO } from "./loopback.js";
 import type { Account } from "./token-store.js";
+import { runeEnv } from "../config/paths.js";
 
 const deviceSchema = z.object({
   device_code: z.string(),
@@ -16,10 +17,10 @@ export async function githubLogin(
   io: LoginIO,
   signal: AbortSignal,
 ): Promise<Account> {
-  const clientId = process.env.MYCLI_GITHUB_CLIENT_ID;
+  const clientId = runeEnv("GITHUB_CLIENT_ID");
   if (!clientId)
     throw new Error(
-      "Set MYCLI_GITHUB_CLIENT_ID to a GitHub OAuth app client ID with device flow enabled. See README.",
+      "Set RUNE_GITHUB_CLIENT_ID to a GitHub OAuth app client ID with device flow enabled. See README.",
     );
   const data = deviceSchema.safeParse(
     await postForm(
@@ -76,7 +77,7 @@ export async function githubLogin(
         ? Date.now() + token.expires_in * 1000
         : undefined,
       clientId,
-      clientSecret: process.env.MYCLI_GITHUB_CLIENT_SECRET,
+      clientSecret: runeEnv("GITHUB_CLIENT_SECRET"),
       email: user.login,
     };
   }

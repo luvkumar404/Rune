@@ -15,6 +15,8 @@ function knownSecrets(): string[] {
     ...[
       process.env.ANTHROPIC_API_KEY,
       process.env.GEMINI_API_KEY,
+      process.env.RUNE_GOOGLE_CLIENT_SECRET,
+      process.env.RUNE_GITHUB_CLIENT_SECRET,
       process.env.MYCLI_GOOGLE_CLIENT_SECRET,
       process.env.MYCLI_GITHUB_CLIENT_SECRET,
     ].filter((key): key is string => Boolean(key)),

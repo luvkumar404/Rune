@@ -297,7 +297,7 @@ function App({ terminal }: { terminal: InkTerminal }) {
         </Box>
       )}
       <Text dimColor>
-        {view.model || "mycli"}
+        {view.model || "rune"}
         {view.auth ? ` · ${view.auth}` : ""}
         {view.tokens ? ` · ${view.tokens}` : ""}
         {view.cost ? ` · ${view.cost}` : ""}

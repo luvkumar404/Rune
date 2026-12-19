@@ -1,11 +1,11 @@
 {
-  "name": "mycli",
+  "name": "rune",
   "version": "0.2.0",
   "license": "UNLICENSED",
   "description": "A permissioned terminal coding agent",
   "type": "module",
   "bin": {
-    "mycli": "bin/mycli.js"
+    "rune": "bin/rune.js"
   },
   "engines": {
     "node": ">=20"
@@ -14,6 +14,7 @@
     "bin",
     "dist",
     "README.md",
+    ".env.example",
     "docs/demo.cast"
   ],
   "scripts": {

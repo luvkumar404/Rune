@@ -6,4 +6,7 @@ coverage/
 .env
 .env.*
 !.env.example
+.rune/
+.rune-local/
 .mycli/
+.mycli-local/

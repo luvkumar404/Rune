@@ -18,7 +18,7 @@ import { expect, it } from "vitest";
 const exec = promisify(execFile);
 
 it("runs the CLI through a local streamed model fixture and resumes its saved session", async () => {
-  const root = await mkdtemp(join(tmpdir(), "mycli-e2e-"));
+  const root = await mkdtemp(join(tmpdir(), "rune-e2e-"));
   const project = join(root, "project");
   const home = join(root, "state");
   await mkdir(project);
@@ -99,22 +99,20 @@ it("runs the CLI through a local streamed model fixture and resumes its saved se
     if (!address || typeof address === "string")
       throw new Error("No local fixture address");
     const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
-    const loader = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
+    const loader = pathToFileURL(
+      createRequire(import.meta.url).resolve("tsx"),
+    ).href;
     const run = (args: string[]) =>
-      exec(
-        process.execPath,
-        ["--import", loader, entry, ...args],
-        {
-          cwd: project,
-          env: {
-            ...process.env,
-            MYCLI_HOME: home,
-            ANTHROPIC_API_KEY: "mycli-test-key",
-            ANTHROPIC_BASE_URL: `http://127.0.0.1:${address.port}`,
-          },
-          timeout: 15_000,
+      exec(process.execPath, ["--import", loader, entry, ...args], {
+        cwd: project,
+        env: {
+          ...process.env,
+          RUNE_HOME: home,
+          ANTHROPIC_API_KEY: "rune-test-key",
+          ANTHROPIC_BASE_URL: `http://127.0.0.1:${address.port}`,
         },
-      );
+        timeout: 15_000,
+      });
     const first = await run([
       "--model",
       "anthropic:claude-test",
@@ -134,10 +132,10 @@ it("runs the CLI through a local streamed model fixture and resumes its saved se
       "Read the fixture successfully.",
     );
     expect(await readFile(join(home, "sessions", file!), "utf8")).not.toContain(
-      "mycli-test-key",
+      "rune-test-key",
     );
     expect(await readFile(join(home, "debug.log"), "utf8")).not.toContain(
-      "mycli-test-key",
+      "rune-test-key",
     );
   } finally {
     server.closeAllConnections();

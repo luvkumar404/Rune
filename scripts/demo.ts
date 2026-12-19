@@ -9,14 +9,14 @@ import { tools } from "../src/tools/index.js";
 import type { ModelResponse, Provider } from "../src/providers/types.js";
 import { setTimeout as delay } from "node:timers/promises";
 
-const root = await mkdtemp(join(tmpdir(), "mycli-demo-"));
+const root = await mkdtemp(join(tmpdir(), "rune-demo-"));
 const start = performance.now();
 const records: string[] = [
   JSON.stringify({
     version: 2,
     width: 90,
     height: 28,
-    title: "mycli — mocked provider demo",
+    title: "rune — mocked provider demo",
     timestamp: Math.floor(Date.now() / 1000),
   }),
 ];
@@ -106,7 +106,7 @@ try {
     "const actual = 1;\nif (actual !== 2) process.exit(1);\n",
   );
   write(
-    "mycli 0.2.0 · offline demonstration with mocked model\n\n› Fix the failing test\n",
+    "rune 0.2.0 · offline demonstration with mocked model\n\n› Fix the failing test\n",
   );
   const agent = new Agent({
     provider,

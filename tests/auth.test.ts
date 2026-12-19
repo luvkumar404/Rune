@@ -19,7 +19,7 @@ const io = { ask: async () => "", notify: () => {} };
 
 describe("authentication", () => {
   it("validates a pasted key before saving it and never echoes the key", async () => {
-    const root = await mkdtemp(join(tmpdir(), "mycli-key-"));
+    const root = await mkdtemp(join(tmpdir(), "rune-key-"));
     try {
       vi.stubEnv("ANTHROPIC_API_KEY", "");
       const store = new TokenStore(join(root, "auth.json"));
@@ -64,7 +64,7 @@ describe("authentication", () => {
     expect(createPkce().state).not.toBe(pkce.state);
   });
   it("stores private credentials and merges provider updates", async () => {
-    const root = await mkdtemp(join(tmpdir(), "mycli-auth-"));
+    const root = await mkdtemp(join(tmpdir(), "rune-auth-"));
     try {
       const store = new TokenStore(join(root, "auth.json"));
       await Promise.all([
@@ -108,7 +108,7 @@ describe("authentication", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
   it("polls GitHub device authorization until approved", async () => {
-    vi.stubEnv("MYCLI_GITHUB_CLIENT_ID", "test-client");
+    vi.stubEnv("RUNE_GITHUB_CLIENT_ID", "test-client");
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -136,8 +136,8 @@ describe("authentication", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
   it("handles the Google loopback callback and exchanges the verified code", async () => {
-    vi.stubEnv("MYCLI_GOOGLE_CLIENT_ID", "test-client");
-    vi.stubEnv("MYCLI_GOOGLE_CLOUD_PROJECT", "test-project");
+    vi.stubEnv("RUNE_GOOGLE_CLIENT_ID", "test-client");
+    vi.stubEnv("RUNE_GOOGLE_CLOUD_PROJECT", "test-project");
     const nativeFetch = globalThis.fetch;
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes("oauth2.googleapis.com/token")) {
@@ -179,7 +179,7 @@ describe("authentication", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("rejects mismatched OAuth state before exchanging any code", async () => {
-    vi.stubEnv("MYCLI_GOOGLE_CLIENT_ID", "test-client");
+    vi.stubEnv("RUNE_GOOGLE_CLIENT_ID", "test-client");
     const nativeFetch = globalThis.fetch;
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

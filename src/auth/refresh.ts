@@ -12,7 +12,7 @@ export async function refreshAccount(
   )
     return account;
   if (!account.refreshToken)
-    throw new Error(`${provider} credentials expired. Run mycli login again.`);
+    throw new Error(`${provider} credentials expired. Run rune login again.`);
   const token = parseToken(
     await postForm(
       provider === "google"

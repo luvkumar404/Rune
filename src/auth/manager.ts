@@ -35,7 +35,7 @@ export class AuthManager {
     const account = this.credentials.google;
     if (!account?.project)
       throw new Error(
-        "Google OAuth model access requires MYCLI_GOOGLE_CLOUD_PROJECT at login.",
+        "Google OAuth model access requires RUNE_GOOGLE_CLOUD_PROJECT at login.",
       );
     if (
       account.expiresAt !== undefined &&

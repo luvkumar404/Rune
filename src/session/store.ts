@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { todoSchema } from "../tools/todo.js";
 import { redactValue } from "../utils/output.js";
-import { mycliHome } from "../config/paths.js";
+import { runeHome } from "../config/paths.js";
 
 const text = z.object({
   type: z.literal("text"),
@@ -74,7 +74,7 @@ export type SessionState = Omit<
 >;
 
 export class SessionStore {
-  constructor(readonly directory = join(mycliHome(), "sessions")) {}
+  constructor(readonly directory = join(runeHome(), "sessions")) {}
   createId() {
     return randomUUID();
   }

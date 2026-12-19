@@ -21,7 +21,7 @@ import { taskTool } from "../src/agent/subagent.js";
 let root: string;
 let sandbox: Sandbox;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "mycli-agent-"));
+  root = await mkdtemp(join(tmpdir(), "rune-agent-"));
   sandbox = await Sandbox.create(root);
 });
 afterEach(async () => {

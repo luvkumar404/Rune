@@ -35,7 +35,7 @@ export class McpConnections {
         notify(`MCP ${name}: connection denied`);
         continue;
       }
-      const client = new Client({ name: "mycli", version: "0.2.0" });
+      const client = new Client({ name: "rune", version: "0.2.0" });
       try {
         let transport;
         if (config.transport === "stdio") {

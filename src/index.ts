@@ -26,7 +26,7 @@ interface CliOptions {
   resume?: string | boolean;
   debug?: boolean;
 }
-const slashHelp = `Commands\n/help — show commands\n/clear — clear conversation\n/compact — summarize context\n/model [provider:id] — show or switch model\n/cost — session usage and estimated cost\n/login [provider] — sign in\n/logout [provider] — remove saved credentials\n/whoami — authentication status\n/resume [id] — restore a session\n/init — generate project instructions\n/exit — exit mycli`;
+const slashHelp = `Commands\n/help — show commands\n/clear — clear conversation\n/compact — summarize context\n/model [provider:id] — show or switch model\n/cost — session usage and estimated cost\n/login [provider] — sign in\n/logout [provider] — remove saved credentials\n/whoami — authentication status\n/resume [id] — restore a session\n/init — generate project instructions\n/exit — exit rune`;
 
 function authProvider(value?: string): AuthProvider | undefined {
   if (!value) return undefined;
@@ -156,7 +156,7 @@ async function chat(options: CliOptions): Promise<void> {
           ask: (prompt, secret) =>
             ui
               ? ui.ask(prompt, secret, signal)
-              : Promise.reject(new Error("Run mycli login in a terminal.")),
+              : Promise.reject(new Error("Run rune login in a terminal.")),
           notify,
         },
         signal,
@@ -303,10 +303,10 @@ async function chat(options: CliOptions): Promise<void> {
     while (!auth.hasModel(parseModel(model).provider)) {
       if (!ui)
         throw new Error(
-          `Run mycli login --provider ${parseModel(model).provider} or configure its API key.`,
+          `Run rune login --provider ${parseModel(model).provider} or configure its API key.`,
         );
       notify(
-        "Choose how to sign in to mycli. A model credential is needed to run tasks.",
+        "Choose how to sign in to rune. A model credential is needed to run tasks.",
       );
       try {
         const result = await login();
@@ -365,7 +365,7 @@ async function chat(options: CliOptions): Promise<void> {
       return;
     }
     notify(
-      `mycli · ${sandbox.root}\nSession ${sessionId}\nType /help for commands.`,
+      `rune · ${sandbox.root}\nSession ${sessionId}\nType /help for commands.`,
     );
     while (!closed && ui) {
       let prompt: string;
@@ -439,7 +439,7 @@ async function chat(options: CliOptions): Promise<void> {
           }
           case "/init":
             await run(
-              "Inspect the project and create or update MYCLI.md at the project root with concise coding instructions, architecture, build/test commands, and conventions. Use the normal permission-gated file tools.",
+              "Inspect the project and create or update RUNE.md at the project root with concise coding instructions, architecture, build/test commands, and conventions. Use the normal permission-gated file tools.",
             );
             break;
           default:
@@ -458,7 +458,7 @@ async function chat(options: CliOptions): Promise<void> {
 }
 
 const program = new Command()
-  .name("mycli")
+  .name("rune")
   .description("A permissioned terminal coding agent")
   .version("0.2.0")
   .option("-p, --prompt <prompt>", "Run one task without interactive approvals")

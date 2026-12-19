@@ -23,6 +23,8 @@ export function runProcess(options: {
     delete env.GEMINI_API_KEY;
     delete env.ANTHROPIC_AUTH_TOKEN;
     delete env.GOOGLE_API_KEY;
+    delete env.RUNE_GOOGLE_CLIENT_SECRET;
+    delete env.RUNE_GITHUB_CLIENT_SECRET;
     delete env.MYCLI_GOOGLE_CLIENT_SECRET;
     delete env.MYCLI_GITHUB_CLIENT_SECRET;
     const child = spawn(options.executable, options.args, {
