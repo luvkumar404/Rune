@@ -16,6 +16,7 @@ interface Request {
   secret: boolean;
   history: boolean;
   approval?: boolean;
+  choices?: readonly string[];
   resolve: (value: string) => void;
   reject: (error: Error) => void;
 }
@@ -166,13 +167,20 @@ function App({ terminal }: { terminal: InkTerminal }) {
       terminal.interrupt();
       return;
     }
-    const request = view.request;
+    const request = terminal.snapshot().request;
     if (!request) return;
+    if (request.choices) {
+      const choice = value.trim();
+      if (!key.ctrl && !key.meta && request.choices.includes(choice))
+        terminal.submit(choice);
+      return;
+    }
     if (key.escape && request.approval) {
       terminal.submit("n");
       return;
     }
     if (key.return && !key.shift) {
+      if (request.secret && !input) return;
       terminal.submit(input);
       return;
     }
@@ -404,6 +412,7 @@ export class InkTerminal {
     signal?: AbortSignal,
     history = false,
     approval = false,
+    choices?: readonly string[],
   ): Promise<string> {
     if (this.view.request) throw new Error("Another prompt is active");
     signal?.throwIfAborted();
@@ -420,6 +429,7 @@ export class InkTerminal {
           secret,
           history,
           approval,
+          choices,
           resolve: (answer) => {
             cleanup();
             resolve(answer);

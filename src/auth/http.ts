@@ -48,7 +48,29 @@ export async function postForm(
 
 export function parseToken(data: unknown): OAuthToken {
   const result = tokenSchema.safeParse(data);
-  if (!result.success)
-    throw new Error("Authentication failed or permission was declined");
+  if (!result.success) {
+    const errors: Record<string, string> = {
+      invalid_client:
+        "OAuth client authentication failed. Check the configured client ID and secret.",
+      unauthorized_client:
+        "This OAuth client is not authorized for the selected sign-in flow.",
+      invalid_grant:
+        "The authorization code or refresh token is invalid or expired. Sign in again.",
+      redirect_uri_mismatch:
+        "The OAuth redirect URI was rejected. Use a Google Desktop application OAuth client.",
+      access_denied: "Sign-in was cancelled or permission was declined.",
+      invalid_scope:
+        "The OAuth client is missing permission for a requested scope.",
+    };
+    const code =
+      typeof data === "object" && data !== null && "error" in data
+        ? data.error
+        : undefined;
+    throw new Error(
+      typeof code === "string" && Object.hasOwn(errors, code)
+        ? errors[code]
+        : "Authentication failed or permission was declined",
+    );
+  }
   return result.data;
 }

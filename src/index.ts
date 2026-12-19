@@ -7,6 +7,7 @@ import { AuthManager } from "./auth/manager.js";
 import type { AuthProvider } from "./auth/token-store.js";
 import { defaultModels } from "./config/models.js";
 import { loadSettings, saveAllowRule } from "./config/settings.js";
+import { loadRuneEnvironment } from "./config/environment.js";
 import { Policy, type Action, type Approval } from "./permissions/policy.js";
 import { Sandbox } from "./permissions/sandbox.js";
 import { createProvider, parseModel } from "./providers/registry.js";
@@ -52,15 +53,16 @@ async function loginCommand(options: { device?: boolean; provider?: string }) {
       const { InkTerminal } = await import("./ui/ink-terminal.js");
       ui = new InkTerminal();
       ui.interrupt = interrupt;
+      ui.setBusy(true);
     }
     const method = options.device ? "github" : authProvider(options.provider);
     if (options.device && options.provider && options.provider !== "github")
       throw new Error("Device-code login uses GitHub");
     await auth.login(
       {
-        ask: (prompt, secret) =>
+        ask: (prompt, secret, choices) =>
           ui
-            ? ui.ask(prompt, secret, controller.signal)
+            ? ui.ask(prompt, secret, controller.signal, false, false, choices)
             : Promise.reject(
                 new Error(
                   "Interactive login requires a terminal or an API key environment variable.",
@@ -153,9 +155,9 @@ async function chat(options: CliOptions): Promise<void> {
     withActive((signal) =>
       auth.login(
         {
-          ask: (prompt, secret) =>
+          ask: (prompt, secret, choices) =>
             ui
-              ? ui.ask(prompt, secret, signal)
+              ? ui.ask(prompt, secret, signal, false, false, choices)
               : Promise.reject(new Error("Run rune login in a terminal.")),
           notify,
         },
@@ -494,7 +496,12 @@ program
     await auth.refreshIdentities();
     process.stdout.write(`${safeText(auth.status())}\n`);
   });
-program.parseAsync().catch((error: unknown) => {
-  process.stderr.write(`Error: ${safeText(errorMessage(error))}\n`);
-  process.exitCode = 1;
-});
+Promise.resolve()
+  .then(() => {
+    loadRuneEnvironment(import.meta.url);
+    return program.parseAsync();
+  })
+  .catch((error: unknown) => {
+    process.stderr.write(`Error: ${safeText(errorMessage(error))}\n`);
+    process.exitCode = 1;
+  });

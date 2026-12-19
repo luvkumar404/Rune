@@ -10,6 +10,7 @@ import { githubLogin } from "../src/auth/device-code.js";
 import { googleLogin } from "../src/auth/loopback.js";
 import { registerSecret, redactedStream } from "../src/utils/output.js";
 import { AuthManager } from "../src/auth/manager.js";
+import { parseToken } from "../src/auth/http.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -18,6 +19,20 @@ afterEach(() => {
 const io = { ask: async () => "", notify: () => {} };
 
 describe("authentication", () => {
+  it("reports a useful OAuth client error without exposing the provider response", () => {
+    expect(() =>
+      parseToken({
+        error: "invalid_client",
+        error_description: "sensitive-response",
+      }),
+    ).toThrow("Check the configured client ID and secret");
+    expect(() =>
+      parseToken({
+        error: "unrecognized-error",
+        error_description: "sensitive-response",
+      }),
+    ).toThrow("Authentication failed or permission was declined");
+  });
   it("validates a pasted key before saving it and never echoes the key", async () => {
     const root = await mkdtemp(join(tmpdir(), "rune-key-"));
     try {

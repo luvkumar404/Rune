@@ -6,7 +6,11 @@ import { registerSecret } from "../utils/output.js";
 import { runeEnv } from "../config/paths.js";
 
 export interface LoginIO {
-  ask(prompt: string, secret?: boolean): Promise<string>;
+  ask(
+    prompt: string,
+    secret?: boolean,
+    choices?: readonly string[],
+  ): Promise<string>;
   notify(text: string): void;
 }
 
@@ -36,12 +40,11 @@ export async function googleLogin(
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const code = url.searchParams.get("code");
-    const valid =
+    const verifiedCallback =
       request.method === "GET" &&
       url.pathname === "/callback" &&
-      verifyState(pkce.state, url.searchParams.get("state")) &&
-      code &&
-      !url.searchParams.has("error");
+      verifyState(pkce.state, url.searchParams.get("state"));
+    const valid = verifiedCallback && code && !url.searchParams.has("error");
     response.writeHead(valid ? 200 : 400, {
       "content-type": "text/plain; charset=utf-8",
       "cache-control": "no-store",
@@ -56,6 +59,13 @@ export async function googleLogin(
     if (valid) {
       registerSecret(code);
       finish(code);
+    } else if (
+      verifiedCallback &&
+      url.searchParams.get("error") === "access_denied"
+    ) {
+      fail(
+        new Error("Google sign-in was cancelled or permission was declined."),
+      );
     } else
       fail(new Error("OAuth callback rejected (invalid state, code, or path)"));
   });
@@ -98,7 +108,11 @@ export async function googleLogin(
     io.notify(
       "Open this authorization URL in your browser:\n" + authorization.href,
     );
-    await openBrowser(authorization.href).catch(() => {});
+    await openBrowser(authorization.href).catch(() => {
+      io.notify(
+        "The browser could not be opened automatically. Open the authorization URL manually.",
+      );
+    });
     const code = await callback;
     const result = parseToken(
       await postForm(

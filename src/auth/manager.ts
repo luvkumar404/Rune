@@ -103,7 +103,9 @@ export class AuthManager {
     if (!method) {
       const selected = (
         await io.ask(
-          "Sign in: [1] Google browser  [2] GitHub device  [3] Anthropic API key  [4] Gemini API key",
+          "Choose sign-in method (press 1–4): [1] Google browser  [2] GitHub device  [3] Anthropic API key  [4] Gemini API key",
+          false,
+          ["1", "2", "3", "4"],
         )
       ).trim();
       method = (
@@ -129,7 +131,7 @@ export class AuthManager {
         "Google account signed in." +
           (account.project
             ? " Gemini OAuth access configured."
-            : " Configure a model API key to run tasks."),
+            : " Set RUNE_GOOGLE_CLOUD_PROJECT and sign in again for Gemini OAuth access, or configure a model API key to run tasks."),
       );
       return account.project ? "gemini" : undefined;
     }
