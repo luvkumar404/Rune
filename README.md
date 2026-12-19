@@ -57,28 +57,31 @@ Copy the supplied [.env.example](.env.example) template to `.env` and fill in th
 
 ```powershell
 Copy-Item .env.example .env
-node --env-file=.env bin/rune.js
+# Edit .env, then:
+node bin/rune.js
 ```
 
 **macOS, Linux, or WSL**
 
 ```sh
 cp .env.example .env
-node --env-file=.env bin/rune.js
+# Edit .env, then:
+node bin/rune.js
 ```
 
-The CLI reads process environment variables. Node.js 20.6+ supports the `--env-file` flag to explicitly load your `.env` file. For global installations, you can set environment variables in your shell or use `rune login` to store credentials locally.
+Rune automatically loads the `.env` file in its own installation directory on Node.js 20.12 and later. Existing shell environment variables take precedence. Use `RUNE_ENV_FILE` to select a different file, or `node --env-file=.env bin/rune.js` on Node.js 20.6–20.11. For global installations, set environment variables in your shell or use `rune login` to store credentials locally.
 
-| Environment variable        | Purpose                                                    |
-| --------------------------- | ---------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`         | API key for Claude models                                  |
-| `GEMINI_API_KEY`            | API key for Gemini models                                  |
-| `RUNE_GOOGLE_CLIENT_ID`     | Google Desktop OAuth client ID                             |
-| `RUNE_GOOGLE_CLIENT_SECRET` | Google Desktop OAuth client secret                         |
-| `RUNE_GOOGLE_CLOUD_PROJECT` | Google Cloud quota project for Gemini OAuth model access   |
-| `RUNE_GITHUB_CLIENT_ID`     | GitHub OAuth app client ID with device flow enabled        |
-| `RUNE_GITHUB_CLIENT_SECRET` | GitHub OAuth client secret for token refresh when required |
-| `RUNE_HOME`                 | Optional override for the local rune data directory        |
+| Environment variable        | Purpose                                                      |
+| --------------------------- | ------------------------------------------------------------ |
+| `ANTHROPIC_API_KEY`         | API key for Claude models                                    |
+| `GEMINI_API_KEY`            | API key for Gemini models                                    |
+| `RUNE_GOOGLE_CLIENT_ID`     | Google Desktop OAuth client ID                               |
+| `RUNE_GOOGLE_CLIENT_SECRET` | Google Desktop OAuth client secret                           |
+| `RUNE_GOOGLE_CLOUD_PROJECT` | Google Cloud quota project for Gemini OAuth model access     |
+| `RUNE_GITHUB_CLIENT_ID`     | GitHub OAuth app client ID with device flow enabled          |
+| `RUNE_GITHUB_CLIENT_SECRET` | GitHub OAuth client secret for token refresh when required   |
+| `RUNE_HOME`                 | Optional override for the local rune data directory          |
+| `RUNE_ENV_FILE`             | Optional path to a different environment file (set in shell) |
 
 Only credentials relevant to your selected sign-in method are needed. `.env` and other local environment files are ignored by Git.
 
@@ -105,6 +108,8 @@ Create a Desktop OAuth client in the [Google Auth platform](https://console.clou
 ```sh
 rune login --provider google
 ```
+
+When running from source, `node bin/rune.js login --provider google` loads the local `.env` automatically on supported Node.js versions. You can also select `1` at the sign-in screen to open Google authorization in your browser.
 
 For Gemini access through Google OAuth, set `RUNE_GOOGLE_CLOUD_PROJECT` to a Google Cloud project with the Generative Language API enabled and permission to use its quota. The login requests the additional API scopes and sends the OAuth access token with the quota project when generating content. Without the project, Google authorization establishes account identity. [Google OAuth desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app) · [Gemini OAuth configuration](https://ai.google.dev/gemini-api/docs/oauth)
 

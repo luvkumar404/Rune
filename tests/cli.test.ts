@@ -102,15 +102,22 @@ it("runs the CLI through a local streamed model fixture and resumes its saved se
     const loader = pathToFileURL(
       createRequire(import.meta.url).resolve("tsx"),
     ).href;
+    const envFile = join(root, "rune.env");
+    await writeFile(
+      envFile,
+      `ANTHROPIC_API_KEY=rune-test-key\nANTHROPIC_BASE_URL=http://127.0.0.1:${address.port}\n`,
+    );
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      RUNE_HOME: home,
+      RUNE_ENV_FILE: envFile,
+    };
+    delete env.ANTHROPIC_API_KEY;
+    delete env.ANTHROPIC_BASE_URL;
     const run = (args: string[]) =>
       exec(process.execPath, ["--import", loader, entry, ...args], {
         cwd: project,
-        env: {
-          ...process.env,
-          RUNE_HOME: home,
-          ANTHROPIC_API_KEY: "rune-test-key",
-          ANTHROPIC_BASE_URL: `http://127.0.0.1:${address.port}`,
-        },
+        env,
         timeout: 15_000,
       });
     const first = await run([
