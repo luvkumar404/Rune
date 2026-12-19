@@ -9,6 +9,8 @@ import {
 } from "./files.js";
 import { globTool, grepTool } from "./search.js";
 import type { ToolDef } from "./types.js";
+import { todoTool } from "./todo.js";
+import { webFetchTool } from "./web.js";
 
 export const tools: ToolDef[] = [
   readFileTool,
@@ -18,14 +20,18 @@ export const tools: ToolDef[] = [
   editFileTool,
   writeFileTool,
   bashTool,
+  todoTool,
+  webFetchTool,
 ];
 
 export function toolSchemas(definitions: readonly ToolDef[]): ToolSchema[] {
   return definitions.map((tool) => {
-    const schema = z.toJSONSchema(tool.schema, {
-      target: "draft-7",
-      io: "input",
-    });
+    const schema = tool.jsonSchema
+      ? { ...tool.jsonSchema }
+      : z.toJSONSchema(tool.schema!, {
+          target: "draft-7",
+          io: "input",
+        });
     delete schema.$schema;
     return { name: tool.name, description: tool.description, schema };
   });

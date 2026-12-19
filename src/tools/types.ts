@@ -1,11 +1,14 @@
 import type { z } from "zod";
 import type { Action, Decision } from "../permissions/policy.js";
 import type { Sandbox } from "../permissions/sandbox.js";
+import type { Todo } from "./todo.js";
 
 export interface ToolContext {
   sandbox: Sandbox;
   filesRead: Map<string, string>;
   signal: AbortSignal;
+  todos?: Todo[];
+  onTodos?: (todos: Todo[]) => void;
 }
 
 export interface PreparedTool {
@@ -16,7 +19,8 @@ export interface PreparedTool {
 export interface ToolDef {
   name: string;
   description: string;
-  schema: z.ZodType;
+  schema?: z.ZodType;
+  jsonSchema?: Record<string, unknown>;
   prepare(input: unknown, context: ToolContext): Promise<PreparedTool>;
 }
 

@@ -9,29 +9,37 @@ import type {
 export function anthropicMessages(
   messages: readonly Message[],
 ): Anthropic.MessageParam[] {
-  return messages.map((message) => ({
-    role: message.role,
-    content: message.content.map((block) => {
-      switch (block.type) {
-        case "text":
-          return { type: "text", text: block.text };
-        case "tool_call":
-          return {
-            type: "tool_use",
-            id: block.id,
-            name: block.name,
-            input: block.input,
-          };
-        case "tool_result":
-          return {
-            type: "tool_result",
-            tool_use_id: block.id,
-            content: block.content,
-            is_error: block.isError,
-          };
-      }
-    }),
-  }));
+  return messages
+    .map((message): Anthropic.MessageParam => ({
+      role: message.role,
+      content: message.content
+        .filter(
+          (block) =>
+            block.type !== "text" ||
+            (!block.gemini?.thought && block.text.length > 0),
+        )
+        .map((block) => {
+          switch (block.type) {
+            case "text":
+              return { type: "text", text: block.text };
+            case "tool_call":
+              return {
+                type: "tool_use",
+                id: block.id,
+                name: block.name,
+                input: block.input,
+              };
+            case "tool_result":
+              return {
+                type: "tool_result",
+                tool_use_id: block.id,
+                content: block.content,
+                is_error: block.isError,
+              };
+          }
+        }),
+    }))
+    .filter((message) => message.content.length > 0);
 }
 
 export class AnthropicProvider implements Provider {
@@ -41,8 +49,10 @@ export class AnthropicProvider implements Provider {
     readonly model: string,
     apiKey: string,
     private readonly maxTokens: number,
+    readonly pricing?: { input: number; output: number },
+    readonly contextLimit?: number,
   ) {
-    this.client = new Anthropic({ apiKey });
+    this.client = new Anthropic({ apiKey, authToken: null });
   }
 
   async stream(request: ModelRequest): Promise<ModelResponse> {
@@ -50,7 +60,13 @@ export class AnthropicProvider implements Provider {
       {
         model: this.model,
         max_tokens: this.maxTokens,
-        system: request.system,
+        system: [
+          {
+            type: "text",
+            text: request.system,
+            cache_control: { type: "ephemeral" },
+          },
+        ],
         messages: anthropicMessages(request.messages),
         tools: request.tools.map((tool) => ({
           name: tool.name,

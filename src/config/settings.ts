@@ -1,8 +1,24 @@
 import { readFile, mkdir, writeFile, rename, rm } from "node:fs/promises";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { defaultModels, modelCatalog, type ModelInfo } from "./models.js";
+import { mycliHome } from "./paths.js";
+
+const mcpServerSchema = z.discriminatedUnion("transport", [
+  z.object({
+    transport: z.literal("stdio"),
+    command: z.string().min(1),
+    args: z.array(z.string()).default([]),
+    env: z.record(z.string(), z.string()).default({}),
+  }),
+  z.object({
+    transport: z.literal("http"),
+    url: z.string().url(),
+    headers: z.record(z.string(), z.string()).default({}),
+  }),
+]);
+export type McpServerConfig = z.infer<typeof mcpServerSchema>;
 
 const rulesSchema = z.object({
   allow: z.array(z.string()).default([]),
@@ -16,6 +32,18 @@ const settingsSchema = z
     maxIterations: z.number().int().positive().max(1000).optional(),
     maxOutputTokens: z.number().int().positive().optional(),
     permissions: rulesSchema.optional(),
+    models: z
+      .record(
+        z.string(),
+        z.object({
+          contextLimit: z.number().int().min(1000),
+          input: z.number().nonnegative(),
+          output: z.number().nonnegative(),
+        }),
+      )
+      .optional(),
+    mcpServers: z.record(z.string(), mcpServerSchema).optional(),
+    compactThreshold: z.number().min(0.4).max(0.95).optional(),
   })
   .passthrough();
 
@@ -26,6 +54,9 @@ export interface Settings {
   maxOutputTokens: number;
   permissions: Rules;
   globalPath: string;
+  models: Record<string, ModelInfo>;
+  mcpServers: Record<string, McpServerConfig>;
+  compactThreshold: number;
 }
 
 export async function readSettings(path: string) {
@@ -48,17 +79,14 @@ export async function loadSettings(
   root: string,
   modelOverride?: string,
 ): Promise<Settings> {
-  const globalPath = join(homedir(), ".mycli", "settings.json");
+  const globalPath = join(mycliHome(), "settings.json");
   const [global, project] = await Promise.all([
     readSettings(globalPath),
     readSettings(join(root, ".mycli", "settings.json")),
   ]);
   return {
     model:
-      modelOverride ??
-      project.model ??
-      global.model ??
-      "anthropic:claude-sonnet-4-6",
+      modelOverride ?? project.model ?? global.model ?? defaultModels.anthropic,
     maxIterations: project.maxIterations ?? global.maxIterations ?? 25,
     maxOutputTokens: project.maxOutputTokens ?? global.maxOutputTokens ?? 4096,
     permissions: {
@@ -76,6 +104,10 @@ export async function loadSettings(
       ],
     },
     globalPath,
+    models: { ...modelCatalog, ...global.models, ...project.models },
+    mcpServers: { ...global.mcpServers, ...project.mcpServers },
+    compactThreshold:
+      project.compactThreshold ?? global.compactThreshold ?? 0.8,
   };
 }
 

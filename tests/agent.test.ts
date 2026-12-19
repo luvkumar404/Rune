@@ -16,6 +16,7 @@ import type {
 } from "../src/providers/types.js";
 import { tools } from "../src/tools/index.js";
 import { anthropicMessages } from "../src/providers/anthropic.js";
+import { taskTool } from "../src/agent/subagent.js";
 
 let root: string;
 let sandbox: Sandbox;
@@ -50,6 +51,33 @@ function mockProvider(...responses: ModelResponse[]): Provider {
 }
 
 describe("agent loop", () => {
+  it("runs an isolated sub-agent with shared permissions and accounts for its token use", async () => {
+    const provider = mockProvider(
+      response(call("delegate", "task", { prompt: "Inspect the project" })),
+      response({ type: "text", text: "Sub-agent summary" }),
+      response({ type: "text", text: "Done" }),
+    );
+    const policy = new Policy({ allow: [], ask: [], deny: [] });
+    const settings = {
+      sandbox,
+      policy,
+      system: "test",
+      maxIterations: 5,
+      approve: async () => "deny" as const,
+      emit: () => {},
+    };
+    const definitions = [...tools];
+    definitions.push(taskTool(() => agent, settings, definitions));
+    const agent = new Agent({ ...settings, provider, tools: definitions });
+    expect(await agent.run("Delegate", new AbortController().signal)).toBe(
+      "completed",
+    );
+    expect(agent.history[2]?.content[0]).toMatchObject({
+      type: "tool_result",
+      content: "Sub-agent completed:\nSub-agent summary",
+    });
+    expect(agent.usage).toEqual({ inputTokens: 30, outputTokens: 15 });
+  });
   it("fixes a seeded failing test with permission for writes and commands", async () => {
     await writeFile(
       join(root, "test.cjs"),

@@ -1,7 +1,5 @@
-import type { Interface } from "node:readline/promises";
 import { stripVTControlCharacters } from "node:util";
 import type { AgentEvent } from "../agent/events.js";
-import type { Action, Approval } from "../permissions/policy.js";
 import { redact } from "../utils/output.js";
 
 export function safeText(text: string): string {
@@ -29,6 +27,23 @@ export class Terminal {
           process.stderr.write(`  ${safeText(event.result.content)}\n`);
         else process.stderr.write("  Done\n");
         break;
+      case "notice":
+        this.finishText();
+        process.stderr.write(`${safeText(event.text)}\n`);
+        break;
+      case "todo":
+        process.stderr.write(
+          event.todos
+            .map((todo) => `${todo.status}: ${safeText(todo.text)}`)
+            .join("\n") + "\n",
+        );
+        break;
+      case "context":
+        if (event.tokens / event.limit >= 0.7)
+          process.stderr.write(
+            `Context estimated at ${Math.round((event.tokens / event.limit) * 100)}%\n`,
+          );
+        break;
       case "done":
         this.finishText();
         if (event.status !== "completed" && event.status !== "error") {
@@ -46,35 +61,4 @@ export class Terminal {
     if (this.writingText) process.stdout.write("\n");
     this.writingText = false;
   }
-}
-
-export async function promptApproval(
-  rl: Interface,
-  action: Action,
-  signal: AbortSignal,
-): Promise<Approval> {
-  process.stderr.write(`\n${safeText(action.description)}\n`);
-  if (action.diff) {
-    const colored = safeText(action.diff)
-      .split("\n")
-      .map((line) => {
-        if (!process.stderr.isTTY) return line;
-        if (line.startsWith("+")) return `\x1b[32m${line}\x1b[0m`;
-        if (line.startsWith("-")) return `\x1b[31m${line}\x1b[0m`;
-        return line;
-      });
-    process.stderr.write(`${colored.join("\n")}\n`);
-  }
-  const answer = (
-    await rl.question(
-      "Approve? [y] once / [s] session / [a] always / [N] deny: ",
-      { signal },
-    )
-  )
-    .trim()
-    .toLowerCase();
-  if (answer === "y") return "once";
-  if (answer === "s") return "session";
-  if (answer === "a") return "always";
-  return "deny";
 }

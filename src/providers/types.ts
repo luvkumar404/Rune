@@ -3,6 +3,7 @@ export interface ToolCall {
   id: string;
   name: string;
   input: unknown;
+  gemini?: { id?: string; thoughtSignature?: string };
 }
 
 export interface ToolResult {
@@ -15,6 +16,7 @@ export interface ToolResult {
 export interface TextBlock {
   type: "text";
   text: string;
+  gemini?: { thought?: boolean; thoughtSignature?: string };
 }
 
 export type Message =
@@ -48,5 +50,7 @@ export interface ModelRequest {
 
 export interface Provider {
   readonly model: string;
+  readonly pricing?: { input: number; output: number };
+  readonly contextLimit?: number;
   stream(request: ModelRequest): Promise<ModelResponse>;
 }

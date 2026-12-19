@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { Sandbox } from "../permissions/sandbox.js";
+import { redact } from "../utils/output.js";
 
 export async function systemPrompt(sandbox: Sandbox): Promise<string> {
   let instructions = "";
@@ -15,7 +16,7 @@ export async function systemPrompt(sandbox: Sandbox): Promise<string> {
     "Use shell commands only for the user’s task and keep their effects scoped to the project. Avoid accessing credentials or secrets.",
     `Project directory: ${sandbox.root}`,
     `Platform: ${process.platform}; shell commands use the native shell.`,
-    instructions && `Project instructions (MYCLI.md):\n${instructions}`,
+    instructions && `Project instructions (MYCLI.md):\n${redact(instructions)}`,
   ]
     .filter(Boolean)
     .join("\n");
