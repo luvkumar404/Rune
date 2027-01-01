@@ -5,7 +5,6 @@ import { taskTool } from "./agent/subagent.js";
 import { compactHistory } from "./agent/context.js";
 import { AuthManager } from "./auth/manager.js";
 import type { AuthProvider } from "./auth/token-store.js";
-import { defaultModels } from "./config/models.js";
 import { loadSettings, saveAllowRule } from "./config/settings.js";
 import { loadRuneEnvironment } from "./config/environment.js";
 import { Policy, type Action, type Approval } from "./permissions/policy.js";
@@ -31,14 +30,9 @@ const slashHelp = `Commands\n/help — show commands\n/clear — clear conversat
 
 function authProvider(value?: string): AuthProvider | undefined {
   if (!value) return undefined;
-  if (
-    value === "anthropic" ||
-    value === "gemini" ||
-    value === "google" ||
-    value === "github"
-  )
+  if (value === "gemini" || value === "google" || value === "github")
     return value;
-  throw new Error("Choose anthropic, gemini, google, or github");
+  throw new Error("Choose gemini, google, or github");
 }
 
 async function loginCommand(options: { device?: boolean; provider?: string }) {
@@ -291,28 +285,13 @@ async function chat(options: CliOptions): Promise<void> {
       notify("Use -p with --resume <id> to run a headless task.");
       return;
     }
-    // Prefer an available provider for a fresh session with no explicit selection.
-    if (
-      !options.model &&
-      !saved &&
-      !auth.hasModel(parseModel(model).provider)
-    ) {
-      const alternative = (["anthropic", "gemini"] as const).find((provider) =>
-        auth.hasModel(provider),
-      );
-      if (alternative) model = defaultModels[alternative];
-    }
     while (!auth.hasModel(parseModel(model).provider)) {
       if (!ui)
         throw new Error(
           `Run rune login --provider ${parseModel(model).provider} or configure its API key.`,
         );
-      notify(
-        "Choose how to sign in to rune. A model credential is needed to run tasks.",
-      );
       try {
-        const result = await login();
-        if (result && !options.model && !saved) model = defaultModels[result];
+        await login();
       } catch (error) {
         if (closed || idle.signal.aborted) return;
         notify(errorMessage(error));
@@ -366,9 +345,6 @@ async function chat(options: CliOptions): Promise<void> {
         process.exitCode = result === "cancelled" ? 130 : 1;
       return;
     }
-    notify(
-      `rune · ${sandbox.root}\nSession ${sessionId}\nType /help for commands.`,
-    );
     while (!closed && ui) {
       let prompt: string;
       try {
@@ -387,7 +363,9 @@ async function chat(options: CliOptions): Promise<void> {
         const argument = args.join(" ").trim();
         switch (command) {
           case "/help":
-            notify(slashHelp);
+            notify(
+              `${slashHelp}\n\nProject ${sandbox.root}\nSession ${sessionId}\nEnter to send · Ctrl+J for newline · ↑/↓ history`,
+            );
             break;
           case "/clear":
             agent.clear();
@@ -412,11 +390,7 @@ async function chat(options: CliOptions): Promise<void> {
             );
             break;
           case "/login": {
-            const provider = await login(authProvider(argument));
-            if (provider && provider !== parseModel(model).provider)
-              await withActive((signal) =>
-                switchModel(defaultModels[provider], signal),
-              );
+            await login(authProvider(argument));
             status();
             break;
           }
@@ -473,7 +447,7 @@ const program = new Command()
 program
   .command("login")
   .description("Sign in with an API key, Google browser, or GitHub device code")
-  .option("--provider <provider>", "anthropic, gemini, google, or github")
+  .option("--provider <provider>", "gemini, google, or github")
   .option("--device", "Use GitHub device-code login")
   .action(loginCommand);
 program

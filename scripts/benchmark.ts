@@ -86,17 +86,12 @@ const tasks = [
 ];
 
 const program = new Command()
-  .option("--model <selection>", "Model to evaluate", defaultModels.anthropic)
+  .option("--model <selection>", "Model to evaluate", defaultModels.gemini)
   .option("--dry-run", "Validate all fixtures without provider requests")
   .parse();
 const options = program.opts<{ model: string; dryRun?: boolean }>();
-const { provider } = parseModel(options.model);
-if (
-  !options.dryRun &&
-  !(provider === "anthropic"
-    ? process.env.ANTHROPIC_API_KEY
-    : process.env.GEMINI_API_KEY)
-)
+parseModel(options.model);
+if (!options.dryRun && !process.env.GEMINI_API_KEY)
   throw new Error(
     "Set the selected provider API key in your environment before running the live benchmark.",
   );

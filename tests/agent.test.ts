@@ -15,7 +15,6 @@ import type {
   ToolCall,
 } from "../src/providers/types.js";
 import { tools } from "../src/tools/index.js";
-import { anthropicMessages } from "../src/providers/anthropic.js";
 import { taskTool } from "../src/agent/subagent.js";
 
 let root: string;
@@ -216,44 +215,5 @@ describe("agent loop", () => {
     expect(await agent.run("test", new AbortController().signal)).toBe(
       "iteration_limit",
     );
-  });
-});
-
-describe("Anthropic adapter", () => {
-  it("maps normalized tool calls and results to SDK blocks", () => {
-    expect(
-      anthropicMessages([
-        { role: "assistant", content: [call("1", "read_file", { path: "a" })] },
-        {
-          role: "user",
-          content: [
-            { type: "tool_result", id: "1", content: "denied", isError: true },
-          ],
-        },
-      ]),
-    ).toEqual([
-      {
-        role: "assistant",
-        content: [
-          {
-            type: "tool_use",
-            id: "1",
-            name: "read_file",
-            input: { path: "a" },
-          },
-        ],
-      },
-      {
-        role: "user",
-        content: [
-          {
-            type: "tool_result",
-            tool_use_id: "1",
-            content: "denied",
-            is_error: true,
-          },
-        ],
-      },
-    ]);
   });
 });

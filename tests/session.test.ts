@@ -14,7 +14,7 @@ it("resumes the last valid checkpoint, redacts secrets, and recovers from a torn
     const id = store.createId();
     registerSecret("test-session-secret");
     const state: SessionState = {
-      model: "anthropic:test",
+      model: "gemini:test",
       history: [
         {
           role: "user",

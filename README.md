@@ -1,13 +1,13 @@
 # rune
 
-A permissioned terminal coding agent that works directly in your project directory. Describe a task in natural language, watch Claude or Gemini inspect your code, approve proposed changes, and let the agent verify its work using local tools.
+A permissioned terminal coding agent that works directly in your project directory. Describe a task in natural language, watch Gemini inspect your code, approve proposed changes, and let the agent verify its work using local tools.
 
 **Version:** 0.2.0 · **Runtime:** Node.js 20+ · **Platforms:** Windows, macOS, Linux, and WSL
 
 ## Features
 
 - **Agentic coding:** multi-step bug fixes, code exploration, refactoring, file editing, and test execution.
-- **Two model providers:** streaming Anthropic Claude and Google Gemini with runtime model switching.
+- **Gemini models:** streaming Google Gemini with runtime model switching.
 - **Terminal sign-in:** API key validation and storage, Google browser OAuth with PKCE, and GitHub device-code login.
 - **Permissioned tools:** read-before-write enforcement, project path validation, unified diffs, and per-action or persistent approvals.
 - **Interactive terminal UI:** Ink-rendered Markdown, highlighted code, command history, multiline prompts, task lists, and live usage information.
@@ -73,7 +73,6 @@ Rune automatically loads the `.env` file in its own installation directory on No
 
 | Environment variable        | Purpose                                                      |
 | --------------------------- | ------------------------------------------------------------ |
-| `ANTHROPIC_API_KEY`         | API key for Claude models                                    |
 | `GEMINI_API_KEY`            | API key for Gemini models                                    |
 | `RUNE_GOOGLE_CLIENT_ID`     | Google Desktop OAuth client ID                               |
 | `RUNE_GOOGLE_CLIENT_SECRET` | Google Desktop OAuth client secret                           |
@@ -89,17 +88,16 @@ Open a terminal in the project you want the agent to work on and run `rune`. It 
 
 ### Authentication
 
-The quickest way to obtain model access is an API key from [Anthropic Console](https://console.anthropic.com/) or [Google AI Studio](https://aistudio.google.com/apikey). The following commands validate and save keys; pasted keys are masked.
+The quickest way to obtain model access is an API key from [Google AI Studio](https://aistudio.google.com/apikey). The following commands validate and save keys; pasted keys are masked.
 
 ```sh
-rune login --provider anthropic
 rune login --provider gemini
 rune whoami
 rune logout gemini
 rune logout
 ```
 
-You can instead set `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` in your environment. Environment variables take precedence and remain active until you unset them.
+You can instead set `GEMINI_API_KEY` in your environment. Environment variables take precedence and remain active until you unset them.
 
 #### Google browser sign-in
 
@@ -121,7 +119,7 @@ Register a GitHub OAuth app, enable device flow, and set `RUNE_GITHUB_CLIENT_ID`
 rune login --device
 ```
 
-Follow the verification URL and enter the displayed code. GitHub supplies account identity; configure an Anthropic or Gemini model credential separately. [GitHub device flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow)
+Follow the verification URL and enter the displayed code. GitHub supplies account identity; configure a Gemini model credential separately. [GitHub device flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow)
 
 The local credential store is `~/.rune/auth.json` (mode `600` on POSIX; Windows uses the user's directory permissions). Expiring OAuth credentials are refreshed when needed. Keys and tokens are redacted from transcripts, tool results, streamed text, and debug output.
 
@@ -161,7 +159,7 @@ Sessions are incrementally checkpointed as JSONL in `~/.rune/sessions/`. Resume 
 | Language and runtime | TypeScript, Node.js 20+, ECMAScript modules                         |
 | CLI                  | Commander                                                           |
 | Terminal UI          | Ink, React, cli-highlight                                           |
-| Model providers      | `@anthropic-ai/sdk`, `@google/genai`, Gemini OAuth REST streaming   |
+| Model providers      | `@google/genai`, Gemini OAuth REST streaming                        |
 | Tool schemas         | Zod, JSON Schema, AJV for MCP argument validation                   |
 | Project tools        | Node.js filesystem and child processes, ripgrep, diff               |
 | Authentication       | OAuth 2.0, PKCE, device authorization, Node.js HTTP and crypto APIs |
@@ -179,7 +177,6 @@ flowchart TD
     CLI --> UI[Ink UI or headless terminal]
     UI --> Agent[Agent loop]
     Agent --> Providers[Provider registry]
-    Providers --> Claude[Anthropic Claude]
     Providers --> Gemini[Google Gemini]
     Auth[Authentication and token store] --> Providers
     Agent --> Tools[Tool registry]
@@ -207,7 +204,7 @@ rune/
 │   ├── agent/             # Agent loop, context, events and sub-agents
 │   ├── auth/              # OAuth, API keys, token storage and refresh
 │   ├── config/            # Models, settings and storage paths
-│   ├── providers/         # Claude and Gemini adapters
+│   ├── providers/         # Gemini adapters
 │   ├── tools/             # Files, search, shell, todos and web fetch
 │   ├── permissions/       # Approval policy and project path validation
 │   ├── mcp/               # MCP transports and tool discovery
@@ -231,7 +228,7 @@ If you used an earlier mycli build, rune can reuse your existing data. The legac
 
 ```json
 {
-  "model": "anthropic:claude-sonnet-4-6",
+  "model": "gemini:gemini-helium",
   "maxIterations": 25,
   "maxOutputTokens": 4096,
   "compactThreshold": 0.8,
@@ -250,7 +247,7 @@ If you used an earlier mycli build, rune can reuse your existing data. The legac
 }
 ```
 
-The `models` catalog defines model context limits and standard USD prices per million tokens, which can change. Estimates assume the configured rates and count cache tokens at standard input rates. Models without a configured rate report usage with unknown cost. See [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing).
+The `models` catalog defines model context limits and standard USD prices per million tokens, which can change. Estimates assume the configured rates and count cache tokens at standard input rates. Models without a configured rate report usage with unknown cost. See [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 Permission selectors match a tool or its exact scope, such as `edit_file(src/index.ts)` or `bash(npm test)`. Read and search tools are allowed by default. File tools resolve paths within the project, including symlink targets, and require a fresh read before modifying existing files. File writes are atomic and check for concurrent changes. Shell commands execute as the current OS user from the project directory; they require explicit approval or an applicable rule. The native Windows command shell is used on Windows, and `/bin/sh` on POSIX.
 
@@ -307,7 +304,7 @@ npm pack
 
 Tests use temporary projects, mocked model and authentication responses, and a local MCP fixture. They do not require a paid model API call. The recorded [offline demo](docs/demo.cast) demonstrates a seeded failing test, an approved diff, and a passing verification command using a mocked provider. Play it with `asciinema play docs/demo.cast`.
 
-Run `npm run benchmark -- --model anthropic:claude-sonnet-4-6` with a provider API key to evaluate ten seeded bug-fix tasks against the PRD's 7/10 target. The dry run checks the fixtures with reference solutions and makes no model requests.
+Run `npm run benchmark -- --model gemini:gemini-helium` with a provider API key to evaluate ten seeded bug-fix tasks against the PRD's 7/10 target. The dry run checks the fixtures with reference solutions and makes no model requests.
 
 CI runs on Linux and Windows with Node 20 and 22. The manually dispatched release workflow validates and publishes through npm trusted publishing. Before publishing, confirm package-name ownership, choose the final licensing terms, and configure the repository as a trusted publisher in npm. Local package creation and installation are available now.
 

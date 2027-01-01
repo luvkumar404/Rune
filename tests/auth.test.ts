@@ -36,7 +36,7 @@ describe("authentication", () => {
   it("validates a pasted key before saving it and never echoes the key", async () => {
     const root = await mkdtemp(join(tmpdir(), "rune-key-"));
     try {
-      vi.stubEnv("ANTHROPIC_API_KEY", "");
+      vi.stubEnv("GEMINI_API_KEY", "");
       const store = new TokenStore(join(root, "auth.json"));
       const auth = new AuthManager(store);
       await auth.load();
@@ -48,18 +48,15 @@ describe("authentication", () => {
         .mockResolvedValueOnce(Response.json({ data: [] }));
       vi.stubGlobal("fetch", fetchMock);
       await expect(
-        auth.login({ ask, notify }, new AbortController().signal, "anthropic"),
+        auth.login({ ask, notify }, new AbortController().signal, "gemini"),
       ).rejects.toThrow("validation failed");
       expect(await store.load()).toEqual({});
+      ask.mockResolvedValueOnce("3");
       expect(
-        await auth.login(
-          { ask, notify },
-          new AbortController().signal,
-          "anthropic",
-        ),
-      ).toBe("anthropic");
+        await auth.login({ ask, notify }, new AbortController().signal),
+      ).toBe("gemini");
       expect(ask).toHaveBeenCalledWith(expect.any(String), true);
-      expect(await store.load()).toEqual({ anthropic: "test-pasted-key" });
+      expect(await store.load()).toEqual({ gemini: "test-pasted-key" });
       expect(JSON.stringify(notify.mock.calls)).not.toContain(
         "test-pasted-key",
       );
@@ -85,7 +82,7 @@ describe("authentication", () => {
       await Promise.all([
         store.mutate((credentials) => ({
           ...credentials,
-          anthropic: "test-anthropic-key",
+          github: { clientId: "test", accessToken: "test-github-key" },
         })),
         store.mutate((credentials) => ({
           ...credentials,
@@ -93,15 +90,15 @@ describe("authentication", () => {
         })),
       ]);
       expect(await store.load()).toEqual({
-        anthropic: "test-anthropic-key",
+        github: { clientId: "test", accessToken: "test-github-key" },
         gemini: "test-gemini-key",
       });
       if (process.platform !== "win32")
         expect((await stat(store.path)).mode & 0o777).toBe(0o600);
-      await store.remove("anthropic");
+      await store.remove("github");
       expect(await store.load()).toEqual({ gemini: "test-gemini-key" });
       expect(await readFile(store.path, "utf8")).not.toContain(
-        "test-anthropic-key",
+        "test-github-key",
       );
     } finally {
       await rm(root, { recursive: true, force: true });
