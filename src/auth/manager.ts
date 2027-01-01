@@ -8,7 +8,7 @@ import { googleLogin, type LoginIO } from "./loopback.js";
 import { githubLogin } from "./device-code.js";
 import { registerSecret } from "../utils/output.js";
 
-export type ModelProvider = "anthropic" | "gemini";
+export type ModelProvider = "gemini";
 export class AuthManager {
   private credentials: Credentials = {};
   constructor(private readonly store = new TokenStore()) {}
@@ -17,10 +17,7 @@ export class AuthManager {
   }
   key(provider: ModelProvider): string | undefined {
     const key =
-      (provider === "anthropic"
-        ? process.env.ANTHROPIC_API_KEY
-        : process.env.GEMINI_API_KEY
-      )?.trim() || this.credentials[provider];
+      process.env.GEMINI_API_KEY?.trim() || this.credentials[provider];
     registerSecret(key);
     return key;
   }
@@ -78,10 +75,9 @@ export class AuthManager {
     }
   }
   status(): string {
-    const lines = ["Anthropic", "Gemini"].map(
-      (name) =>
-        `${name}: ${this.key(name.toLowerCase() as ModelProvider) ? "API key configured" : name === "Gemini" && this.credentials.google?.project ? "Google OAuth configured" : "not signed in"}`,
-    );
+    const lines = [
+      `Gemini: ${this.key("gemini") ? "API key configured" : this.credentials.google?.project ? "Google OAuth configured" : "not signed in"}`,
+    ];
     for (const provider of ["google", "github"] as const) {
       const account = this.credentials[provider];
       if (account)
@@ -102,21 +98,20 @@ export class AuthManager {
   ): Promise<ModelProvider | undefined> {
     if (!method) {
       const selected = (
-        await io.ask(
-          "Choose sign-in method (press 1–4): [1] Google browser  [2] GitHub device  [3] Anthropic API key  [4] Gemini API key",
-          false,
-          ["1", "2", "3", "4"],
-        )
+        await io.ask("Sign in to Rune", false, [
+          "Google browser",
+          "GitHub device · identity only",
+          "Gemini API key",
+        ])
       ).trim();
       method = (
         {
           "1": "google",
           "2": "github",
-          "3": "anthropic",
-          "4": "gemini",
+          "3": "gemini",
         } as const
-      )[selected as "1" | "2" | "3" | "4"];
-      if (!method) throw new Error("Choose a sign-in method from 1 to 4");
+      )[selected as "1" | "2" | "3"];
+      if (!method) throw new Error("Choose a sign-in method from 1 to 3");
     }
     if (method === "google") {
       const { default: open } = await import("open");
@@ -146,23 +141,16 @@ export class AuthManager {
       );
       return undefined;
     }
-    const envKey =
-      method === "anthropic"
-        ? process.env.ANTHROPIC_API_KEY
-        : process.env.GEMINI_API_KEY;
+    const envKey = process.env.GEMINI_API_KEY;
     const key =
-      envKey?.trim() || (await io.ask(`Enter ${method} API key`, true)).trim();
+      envKey?.trim() ||
+      (await io.ask(`Enter your Gemini API key`, true)).trim();
     if (!key) throw new Error("API key is required");
     registerSecret(key);
     const result = await fetch(
-      method === "anthropic"
-        ? "https://api.anthropic.com/v1/models?limit=1"
-        : "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
       {
-        headers:
-          method === "anthropic"
-            ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
-            : { "x-goog-api-key": key },
+        headers: { "x-goog-api-key": key },
         signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
         redirect: "error",
       },
@@ -172,7 +160,7 @@ export class AuthManager {
     await result.body?.cancel();
     this.credentials = await this.store.mutate((credentials) => ({
       ...credentials,
-      [method!]: key,
+      gemini: key,
     }));
     io.notify(`${method} API key validated and saved.`);
     return method;

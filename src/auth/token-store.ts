@@ -23,7 +23,7 @@ const schema = z.object({
 });
 export type Account = z.infer<typeof accountSchema>;
 export type Credentials = z.infer<typeof schema>;
-export type AuthProvider = keyof Credentials;
+export type AuthProvider = Exclude<keyof Credentials, "anthropic">;
 
 export class TokenStore {
   constructor(readonly path = join(runeHome(), "auth.json")) {}

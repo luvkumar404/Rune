@@ -89,7 +89,7 @@ export async function loadSettings(
   ]);
   return {
     model:
-      modelOverride ?? project.model ?? global.model ?? defaultModels.anthropic,
+      modelOverride ?? project.model ?? global.model ?? defaultModels.gemini,
     maxIterations: project.maxIterations ?? global.maxIterations ?? 25,
     maxOutputTokens: project.maxOutputTokens ?? global.maxOutputTokens ?? 4096,
     permissions: {

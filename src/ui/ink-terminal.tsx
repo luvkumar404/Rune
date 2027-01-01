@@ -1,14 +1,24 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { Box, Text, Static, render, useInput, type Instance } from "ink";
+import {
+  Box,
+  Text,
+  Static,
+  render,
+  useInput,
+  useStdout,
+  type Instance,
+} from "ink";
 import { highlight } from "cli-highlight";
 import type { AgentEvent } from "../agent/events.js";
 import type { Action, Approval } from "../permissions/policy.js";
 import type { Todo } from "../tools/todo.js";
 import { safeText } from "./terminal.js";
 
+import { Picker, Welcome, Prompt, Footer, accent } from "./rune.js";
+
 interface LogItem {
   id: number;
-  kind: "text" | "user" | "tool" | "diff" | "notice" | "error";
+  kind: "welcome" | "text" | "user" | "tool" | "diff" | "notice" | "error";
   text: string;
 }
 interface Request {
@@ -23,6 +33,7 @@ interface Request {
 interface View {
   items: LogItem[];
   streaming: string;
+  tool?: string;
   request?: Request;
   busy: boolean;
   model: string;
@@ -73,7 +84,7 @@ function Markdown({ text }: { text: string }) {
                 const heading = /^#{1,6}\s+(.+)$/.exec(line);
                 if (heading)
                   return (
-                    <Text key={lineIndex} bold color="cyan">
+                    <Text key={lineIndex} bold color={accent}>
                       {heading[1]}
                     </Text>
                   );
@@ -86,7 +97,7 @@ function Markdown({ text }: { text: string }) {
                           {section.slice(2, -2)}
                         </Text>
                       ) : section.startsWith("`") ? (
-                        <Text key={i} color="cyan">
+                        <Text key={i} color={accent}>
                           {section.slice(1, -1)}
                         </Text>
                       ) : (
@@ -121,7 +132,7 @@ function Log({ item }: { item: LogItem }) {
                 : line.startsWith("-")
                   ? "red"
                   : line.startsWith("@@")
-                    ? "cyan"
+                    ? accent
                     : undefined
             }
           >
@@ -130,38 +141,41 @@ function Log({ item }: { item: LogItem }) {
         ))}
       </Box>
     );
-  const color =
-    item.kind === "user"
-      ? "cyan"
-      : item.kind === "error"
-        ? "red"
-        : item.kind === "tool"
-          ? "yellow"
-          : undefined;
+
+  if (item.kind === "user") return <Prompt value={item.text} />;
   return (
-    <Text color={color} dimColor={item.kind === "notice"}>
-      {item.kind === "user" ? "› " : ""}
-      {item.text}
-    </Text>
+    <Text color={item.kind === "error" ? "red" : undefined}>{item.text}</Text>
   );
 }
 
 function App({ terminal }: { terminal: InkTerminal }) {
+  const { stdout } = useStdout();
+  const [columns, setColumns] = useState(stdout.columns || 80);
+  useEffect(() => {
+    const resize = () => setColumns(stdout.columns || 80);
+    stdout.on("resize", resize);
+    return () => {
+      stdout.off("resize", resize);
+    };
+  }, [stdout]);
+  const padding = columns >= 72 ? 3 : columns >= 30 ? 2 : 0;
   const view = useSyncExternalStore(terminal.subscribe, terminal.snapshot);
   const [input, setInput] = useState("");
   const [cursor, setCursor] = useState(0);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [selected, setSelected] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => {
+    setSelected(0);
     setInput("");
     setCursor(0);
     setHistoryIndex(-1);
   }, [view.request]);
   useEffect(() => {
-    if (!view.busy) return;
+    if (!view.busy || view.request) return;
     const timer = setInterval(() => setTick((value) => value + 1), 100);
     return () => clearInterval(timer);
-  }, [view.busy]);
+  }, [view.busy, view.request]);
   useInput((value, key) => {
     if (key.ctrl && value === "c") {
       terminal.interrupt();
@@ -170,9 +184,17 @@ function App({ terminal }: { terminal: InkTerminal }) {
     const request = terminal.snapshot().request;
     if (!request) return;
     if (request.choices) {
-      const choice = value.trim();
-      if (!key.ctrl && !key.meta && request.choices.includes(choice))
-        terminal.submit(choice);
+      const count = request.choices.length;
+      if (key.upArrow || key.downArrow) {
+        setSelected((i) => (i + (key.upArrow ? count - 1 : 1)) % count);
+      } else if (key.return) terminal.submit(String(selected + 1));
+      else if (
+        !key.ctrl &&
+        !key.meta &&
+        /^[1-9]$/.test(value) &&
+        Number(value) <= count
+      )
+        terminal.submit(value);
       return;
     }
     if (key.escape && request.approval) {
@@ -243,74 +265,99 @@ function App({ terminal }: { terminal: InkTerminal }) {
   const displayed = view.request?.secret
     ? "•".repeat(input.length)
     : safeText(input);
-  const spinner = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"][tick % 10];
+
+  const width = columns - 2 * padding;
+  const usage = [
+    view.model.replace(/^gemini:/, ""),
+    view.auth,
+    view.tokens !== "0 tokens" && view.tokens,
+    view.tokens !== "0 tokens" && view.cost,
+    view.context,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Box flexDirection="column">
       <Static items={view.items}>
-        {(item) => <Log key={item.id} item={item} />}
+        {(item) => (
+          <Box
+            key={item.id}
+            width={columns}
+
+            paddingX={padding}
+            flexDirection="column"
+          >
+            {item.kind === "welcome" ? (
+              <Welcome width={width} project={safeText(process.cwd())} />
+            ) : (
+              <Log item={item} />
+            )}
+          </Box>
+        )}
       </Static>
-      {view.streaming && <Text>{safeText(view.streaming)}</Text>}
-      {view.todos.length > 0 && (
-        <Box
-          flexDirection="column"
-          borderStyle="round"
-          borderColor="gray"
-          paddingX={1}
-        >
-          <Text bold>Tasks</Text>
-          {view.todos.map((todo, index) => (
-            <Text
-              key={index}
-              color={
-                todo.status === "completed"
-                  ? "green"
-                  : todo.status === "in_progress"
-                    ? "yellow"
-                    : undefined
-              }
-            >
-              {todo.status === "completed"
-                ? "✓"
-                : todo.status === "in_progress"
-                  ? "●"
-                  : "○"}{" "}
-              {safeText(todo.text)}
-            </Text>
-          ))}
-        </Box>
-      )}
-      {view.busy && !view.request && (
-        <Text color="cyan">{spinner} Working · Ctrl+C to cancel</Text>
-      )}
-      {view.request && (
-        <Box
-          flexDirection="column"
-          borderStyle="round"
-          borderColor={view.request.approval ? "yellow" : "cyan"}
-          paddingX={1}
-        >
-          <Text bold color={view.request.approval ? "yellow" : "cyan"}>
-            {view.request.label}
+      <Box flexDirection="column" paddingX={padding} paddingBottom={1}>
+        {view.streaming && <Text>{safeText(view.streaming)}</Text>}
+        {view.todos.map((todo, index) => (
+          <Text
+            key={index}
+            color={todo.status === "in_progress" ? accent : undefined}
+          >
+            {todo.status === "completed"
+              ? "✓"
+              : todo.status === "in_progress"
+                ? "◉"
+                : "○"}{" "}
+            {safeText(todo.text)}
           </Text>
-          <Text>
-            {displayed.slice(0, cursor)}
-            <Text inverse>{displayed[cursor] ?? " "}</Text>
-            {displayed.slice(cursor + 1)}
+        ))}
+        {view.busy && !view.request && (
+          <Text dimColor>
+            {["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"][tick % 10]}{" "}
+            {view.tool || "Working"}
           </Text>
-          {view.request.history && (
-            <Text dimColor>
-              Enter to send · Ctrl+J for newline · ↑/↓ history
-            </Text>
-          )}
-        </Box>
-      )}
-      <Text dimColor>
-        {view.model || "rune"}
-        {view.auth ? ` · ${view.auth}` : ""}
-        {view.tokens ? ` · ${view.tokens}` : ""}
-        {view.cost ? ` · ${view.cost}` : ""}
-        {view.context ? ` · ${view.context}` : ""}
-      </Text>
+        )}
+        {view.request?.choices ? (
+          <Picker
+            label={view.request.label}
+            choices={view.request.choices}
+            selected={selected}
+          />
+        ) : (
+          view.request && (
+            <>
+              {!view.request.history && (
+                <Text color={view.request.approval ? "yellow" : undefined}>
+                  {view.request.label}
+                </Text>
+              )}
+              <Prompt
+                value={displayed}
+                cursor={cursor}
+                placeholder={
+                  view.request.history
+                    ? "Describe a task or type /help"
+                    : view.request.secret
+                      ? "Input hidden"
+                      : undefined
+                }
+              />
+            </>
+          )
+        )}
+        <Footer
+          columns={width}
+          status={usage || "Authentication"}
+          hint={
+            view.request?.history
+              ? width >= 72
+                ? "/help  ·  Ctrl+J newline"
+                : "/help"
+              : view.request?.approval
+                ? "Esc deny"
+                : "Ctrl+C cancel"
+          }
+        />
+      </Box>
     </Box>
   );
 }
@@ -318,7 +365,7 @@ function App({ terminal }: { terminal: InkTerminal }) {
 export class InkTerminal {
   readonly history: string[] = [];
   private view: View = {
-    items: [],
+    items: [{ id: 0, kind: "welcome", text: "" }],
     streaming: "",
     busy: false,
     model: "",
@@ -379,13 +426,16 @@ export class InkTerminal {
         break;
       case "tool_start":
         this.flush();
-        this.log(`⟡ ${event.call.name}`, "tool");
+        this.update({ tool: safeText(event.call.name).replaceAll("_", " ") });
         break;
       case "tool_result":
         this.log(
-          event.result.isError ? `  ${event.result.content}` : "  Done",
+          event.result.isError
+            ? `✕ ${this.view.tool ?? "tool"} · ${event.result.content}`
+            : `✓ ${this.view.tool ?? "tool"}`,
           event.result.isError ? "error" : "tool",
         );
+        this.update({ tool: undefined });
         break;
       case "notice":
         this.flush();

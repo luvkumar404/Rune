@@ -8,10 +8,8 @@ export function parseModel(selection: string): {
 } {
   const [provider, ...parts] = selection.split(":");
   const model = parts.join(":");
-  if ((provider !== "anthropic" && provider !== "gemini") || !model)
-    throw new Error(
-      "Choose a model as anthropic:<model-id> or gemini:<model-id>.",
-    );
+  if (provider !== "gemini" || !model)
+    throw new Error("Choose a model as gemini:<model-id>.");
   return { provider, model };
 }
 
@@ -24,20 +22,6 @@ export async function createProvider(
   const { provider, model } = parseModel(selection);
   const key = auth.key(provider);
   const info = models[selection];
-  if (provider === "anthropic") {
-    if (!key)
-      throw new Error(
-        "Run rune login --provider anthropic or set ANTHROPIC_API_KEY.",
-      );
-    const { AnthropicProvider } = await import("./anthropic.js");
-    return new AnthropicProvider(
-      model,
-      key,
-      maxTokens,
-      info,
-      info?.contextLimit ?? 100_000,
-    );
-  }
   if (!auth.hasModel("gemini"))
     throw new Error("Run rune login --provider gemini or set GEMINI_API_KEY.");
   const { GeminiProvider } = await import("./gemini.js");
